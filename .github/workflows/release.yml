@@ -1,0 +1,35 @@
+name: Build & Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Prepare executable
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path target\release -Filter "*.exe" | Select-Object -First 1
+          Copy-Item $exe.FullName -Destination "modelfit-windows.exe"
+
+      - name: Upload to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: modelfit-windows.exe
+          tag_name: ${{ github.ref_name == 'main' && 'v0.1.0' || github.ref_name }}
